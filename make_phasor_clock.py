@@ -44,22 +44,29 @@ def phasor_clock(cx, cy, outer_radius, angle_v_deg, radius_v_pc, angle_i_deg, ra
         a = math.radians(angle_deg)
         return cx + outer_radius * radius_pc * math.cos(a), cy - outer_radius * radius_pc * math.sin(a)
 
-    def label_position(angle_deg, x_tip, y_tip, offset=10):
-        # Put the label just beyond the arrow tip in the arrow's direction.
+    def label_position(angle_deg, x_tip, y_tip, side, along=6, perp=11):
+        # Place the label near the arrow tip, nudged a little further along the
+        # arrow and offset perpendicular to it. Offsetting V and I to opposite
+        # sides keeps them from overlapping each other (when their arrows share
+        # an angle) or crowding the outer circle.
         a = math.radians(angle_deg)
-        return x_tip + offset * math.cos(a), y_tip - offset * math.sin(a)
+        px = math.cos(a + math.pi / 2)
+        py = -math.sin(a + math.pi / 2)
+        x = x_tip + along * math.cos(a) + side * perp * px
+        y = y_tip - along * math.sin(a) + side * perp * py
+        return x, y
 
     xv, yv = endpoint(angle_v_deg, radius_v_pc)
     xi, yi = endpoint(angle_i_deg, radius_i_pc)
-    lvx, lvy = label_position(angle_v_deg, xv, yv)
-    lix, liy = label_position(angle_i_deg, xi, yi)
+    lvx, lvy = label_position(angle_v_deg, xv, yv, side=+1)
+    lix, liy = label_position(angle_i_deg, xi, yi, side=-1)
 
     return (
         f'  <circle cx="{cx}" cy="{cy}" r="{outer_radius}" stroke="black" stroke-width="1.5" fill="none"/>\n'
         f'  <line x1="{cx}" y1="{cy}" x2="{xv:.2f}" y2="{yv:.2f}" stroke="red" stroke-width="{stroke_width}" marker-end="url(#arrowV)"/>\n'
-        f'  <text x="{lvx:.2f}" y="{lvy:.2f}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="red">V</text>\n'
+        f'  <text x="{lvx:.2f}" y="{lvy:.2f}" text-anchor="middle" dominant-baseline="middle" font-family="serif" font-size="14" font-weight="bold" fill="red">V</text>\n'
         f'  <line x1="{cx}" y1="{cy}" x2="{xi:.2f}" y2="{yi:.2f}" stroke="blue" stroke-width="{stroke_width}" marker-end="url(#arrowI)"/>\n'
-        f'  <text x="{lix:.2f}" y="{liy:.2f}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="blue">I</text>\n'
+        f'  <text x="{lix:.2f}" y="{liy:.2f}" text-anchor="middle" dominant-baseline="middle" font-family="serif" font-size="14" font-weight="bold" fill="blue">I</text>\n'
         f'  <circle cx="{cx}" cy="{cy}" r="3" fill="black"/>'
         + (_legend_svg(cx, cy + outer_radius + legend_gap, legend) if legend else '')
     )
