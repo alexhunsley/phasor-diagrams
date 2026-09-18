@@ -3,11 +3,11 @@ import subprocess
 
 
 SVG_DEFS = '''  <defs>
-    <marker id="arrow1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto" markerUnits="userSpaceOnUse">
-      <polygon points="0 0, 8 3, 0 6" fill="black"/>
+    <marker id="arrowV" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto" markerUnits="userSpaceOnUse">
+      <polygon points="0 0, 8 3, 0 6" fill="red"/>
     </marker>
-    <marker id="arrow2" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto" markerUnits="userSpaceOnUse">
-      <polygon points="0 0, 10 4, 0 8" fill="black"/>
+    <marker id="arrowI" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto" markerUnits="userSpaceOnUse">
+      <polygon points="0 0, 8 3, 0 6" fill="blue"/>
     </marker>
   </defs>'''
 
@@ -38,19 +38,28 @@ def _legend_svg(cx, y, legend):
     return f'\n  <text x="{cx}" y="{y}" text-anchor="middle" font-family="sans-serif" font-size="13" fill="black">{tspans}</text>'
 
 
-def phasor_clock(cx, cy, outer_radius, angle1_deg, radius1_pc, angle2_deg, radius2_pc,
-                 legend=None, legend_gap=10, stroke_width_light=1.5, stroke_width_heavy=2.5):
+def phasor_clock(cx, cy, outer_radius, angle_v_deg, radius_v_pc, angle_i_deg, radius_i_pc,
+                 legend=None, legend_gap=10, stroke_width=1.5):
     def endpoint(angle_deg, radius_pc):
         a = math.radians(angle_deg)
         return cx + outer_radius * radius_pc * math.cos(a), cy - outer_radius * radius_pc * math.sin(a)
 
-    x1, y1 = endpoint(angle1_deg, radius1_pc)
-    x2, y2 = endpoint(angle2_deg, radius2_pc)
+    def label_position(angle_deg, x_tip, y_tip, offset=10):
+        # Put the label just beyond the arrow tip in the arrow's direction.
+        a = math.radians(angle_deg)
+        return x_tip + offset * math.cos(a), y_tip - offset * math.sin(a)
+
+    xv, yv = endpoint(angle_v_deg, radius_v_pc)
+    xi, yi = endpoint(angle_i_deg, radius_i_pc)
+    lvx, lvy = label_position(angle_v_deg, xv, yv)
+    lix, liy = label_position(angle_i_deg, xi, yi)
 
     return (
         f'  <circle cx="{cx}" cy="{cy}" r="{outer_radius}" stroke="black" stroke-width="1.5" fill="none"/>\n'
-        f'  <line x1="{cx}" y1="{cy}" x2="{x1:.2f}" y2="{y1:.2f}" stroke="black" stroke-width="{stroke_width_light}" marker-end="url(#arrow1)"/>\n'
-        f'  <line x1="{cx}" y1="{cy}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="black" stroke-width="{stroke_width_heavy}" marker-end="url(#arrow2)"/>\n'
+        f'  <line x1="{cx}" y1="{cy}" x2="{xv:.2f}" y2="{yv:.2f}" stroke="red" stroke-width="{stroke_width}" marker-end="url(#arrowV)"/>\n'
+        f'  <text x="{lvx:.2f}" y="{lvy:.2f}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="red">V</text>\n'
+        f'  <line x1="{cx}" y1="{cy}" x2="{xi:.2f}" y2="{yi:.2f}" stroke="blue" stroke-width="{stroke_width}" marker-end="url(#arrowI)"/>\n'
+        f'  <text x="{lix:.2f}" y="{liy:.2f}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="blue">I</text>\n'
         f'  <circle cx="{cx}" cy="{cy}" r="3" fill="black"/>'
         + (_legend_svg(cx, cy + outer_radius + legend_gap, legend) if legend else '')
     )
