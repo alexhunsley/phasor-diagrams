@@ -44,16 +44,23 @@ def phasor_clock(cx, cy, outer_radius, angle_v_deg, radius_v_pc, angle_i_deg, ra
         a = math.radians(angle_deg)
         return cx + outer_radius * radius_pc * math.cos(a), cy - outer_radius * radius_pc * math.sin(a)
 
-    def label_position(angle_deg, x_tip, y_tip, side, along=6, perp=11):
+    def label_position(angle_deg, x_tip, y_tip, side, along=6, perp=11, margin=12):
         # Place the label near the arrow tip, nudged a little further along the
         # arrow and offset perpendicular to it. Offsetting V and I to opposite
         # sides keeps them from overlapping each other (when their arrows share
-        # an angle) or crowding the outer circle.
+        # an angle). Finally pull the label back along the radius if needed so it
+        # always sits a margin inside the outer circle rather than on top of it.
         a = math.radians(angle_deg)
         px = math.cos(a + math.pi / 2)
         py = -math.sin(a + math.pi / 2)
         x = x_tip + along * math.cos(a) + side * perp * px
         y = y_tip - along * math.sin(a) + side * perp * py
+        dx, dy = x - cx, y - cy
+        dist = math.hypot(dx, dy)
+        max_dist = outer_radius - margin
+        if dist > max_dist:
+            scale = max_dist / dist
+            x, y = cx + dx * scale, cy + dy * scale
         return x, y
 
     xv, yv = endpoint(angle_v_deg, radius_v_pc)
